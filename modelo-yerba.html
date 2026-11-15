@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador Yerba Premium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --surface: #fcfcfb;
+  --border: #e3e1da;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #7a7974;
+  --grid: #ebe9e3;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --neg: #d03b3b;
+  --pos: #2a78d6;
+  --accent: #3d6b2f;
+  --input-bg: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211;
+    --surface: #1a1a19;
+    --border: #33332f;
+    --text-primary: #f0efec;
+    --text-secondary: #c3c2b7;
+    --text-muted: #8f8e87;
+    --grid: #2a2a27;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --neg: #e66767;
+    --pos: #3987e5;
+    --accent: #8fbf6a;
+    --input-bg: #222220;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211;
+  --surface: #1a1a19;
+  --border: #33332f;
+  --text-primary: #f0efec;
+  --text-secondary: #c3c2b7;
+  --text-muted: #8f8e87;
+  --grid: #2a2a27;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --neg: #e66767;
+  --pos: #3987e5;
+  --accent: #8fbf6a;
+  --input-bg: #222220;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text-primary);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-size: 14px; line-height: 1.45;
+}
+header { padding: 28px 16px 8px; max-width: 1280px; margin: 0 auto; }
+header h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+header p { margin: 0; color: var(--text-secondary); max-width: 820px; }
+.layout {
+  max-width: 1280px; margin: 0 auto; padding: 16px;
+  display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start;
+}
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+}
+.panel { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+@media (max-width: 900px) { .panel { position: static; max-height: none; } }
+.panel h2, .card h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.sub { margin: 0 0 12px; color: var(--text-secondary); font-size: 13px; }
+.group-title { margin: 16px 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-muted); }
+.field { margin-bottom: 12px; }
+.field label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+.field label output { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.field input[type=range] { width: 100%; accent-color: var(--accent); }
+.btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+button {
+  font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--input-bg); color: var(--text-primary);
+}
+button:hover { border-color: var(--text-muted); }
+button.active { background: var(--text-primary); color: var(--surface); border-color: var(--text-primary); }
+.main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.kpi .lbl { font-size: 12px; color: var(--text-secondary); }
+.kpi .val { font-size: 22px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.kpi .hint { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.kpi .val.neg { color: var(--neg); }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1100px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.chart-wrap { position: relative; height: 290px; }
+.toggle { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.toggle button { padding: 5px 10px; font-size: 12px; }
+table { border-collapse: separate; border-spacing: 2px; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 6px; text-align: center; font-size: 12.5px; border-radius: 4px; }
+th { color: var(--text-secondary); font-weight: 600; }
+td.base { outline: 2px solid var(--text-primary); outline-offset: -2px; font-weight: 700; }
+.scroll { overflow-x: auto; }
+.legend-note { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+.notes { color: var(--text-secondary); font-size: 13px; }
+.notes ul { margin: 6px 0 0; padding-left: 18px; }
+.notes li { margin-bottom: 4px; }
+details.fixed { margin-bottom: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+details.fixed summary { list-style: none; cursor: pointer; padding: 9px 10px; display: flex; justify-content: space-between;
+  align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+details.fixed summary::-webkit-details-marker { display: none; }
+details.fixed summary .chev { display: inline-block; transition: transform 0.15s; margin-right: 6px; color: var(--text-muted); }
+details.fixed[open] summary .chev { transform: rotate(90deg); }
+details.fixed summary output { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+details.fixed .inner { padding: 4px 10px 2px; border-top: 1px solid var(--border); }
+details.fixed .inner .field { margin: 10px 0; }
+.main { padding-bottom: 32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Yerba mate premium funcional · Simulador</h1>
+  <p>Mové los supuestos de la izquierda y los resultados se recalculan al instante. Paquete de 500 g (450 g de yerba + 50 g de hierbas), venta directa online y dietéticas, horizonte de 24 meses, pesos constantes de noviembre 2026.</p>
+</header>
+
+<div class="layout">
+  <aside class="card panel" aria-label="Supuestos">
+    <h2>Supuestos</h2>
+    <p class="sub">Valores iniciales tomados del Excel.</p>
+    <div id="inputs"></div>
+    <div class="btns">
+      <button id="reset" type="button">Restablecer</button>
+      <button id="download" type="button">Descargar supuestos (CSV)</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="kpis" id="kpis" aria-label="Métricas"></section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>¿Qué queda de cada paquete?</h2>
+        <p class="sub" id="wf-sub">Del precio final al margen de contribución.</p>
+        <div class="toggle" role="group" aria-label="Canal">
+          <button type="button" data-ch="direct" class="active">Venta directa</button>
+          <button type="button" data-ch="diet">Dietéticas</button>
+        </div>
+        <div class="chart-wrap"><canvas id="wf" aria-label="Cascada del precio por paquete"></canvas></div>
+      </section>
+
+      <section class="card">
+        <h2>Paquetes por mes vs. punto de equilibrio</h2>
+        <p class="sub" id="pe-sub"></p>
+        <div class="chart-wrap"><canvas id="pe" aria-label="Paquetes por mes y punto de equilibrio"></canvas></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Flujo de fondos acumulado</h2>
+      <p class="sub" id="cum-sub"></p>
+      <div class="chart-wrap"><canvas id="cum" aria-label="Flujo de fondos acumulado a 24 meses"></canvas></div>
+    </section>
+
+    <section class="card">
+      <h2>Sensibilidad del VAN</h2>
+      <p class="sub">VAN según el volumen (filas, multiplicador sobre la curva de ventas) y la variación del precio final (columnas). El recuadro es el escenario actual.</p>
+      <div class="scroll"><table id="sens"></table></div>
+      <p class="legend-note">Azul = VAN positivo · rojo = VAN negativo · más intenso = más lejos de cero.</p>
+    </section>
+
+    <section class="card notes">
+      <h2>Cómo está calculado</h2>
+      <ul>
+        <li><strong>Precio final con IVA.</strong> Del precio se restan el IVA (21%), ingresos brutos + impuesto al cheque (4,5% de la venta neta) y la comisión de cobro (5% en venta directa, 0% en dietéticas).</li>
+        <li><strong>Costo de producción</strong> por paquete: yerba, hierbas, bolsa, etiqueta, caja máster, mano de obra y 3% de merma. Costos sin IVA.</li>
+        <li><strong>Logística:</strong> costo de envío por pedido ÷ paquetes por pedido (venta directa) y $15.000 por viaje ÷ 30 paquetes (dietéticas).</li>
+        <li><strong>Inversión inicial</strong> de $8,6 M en el mes 0, incluido el stock inicial (bolsas, yerba, hierbas) de $5,9 M, que se recupera al costo en el mes 24. El lote inicial no cambia con el precio de la yerba por kg.</li>
+        <li><strong>Volumen:</strong> paquetes del mes 1 que crecen a una tasa mensual, hasta un tope. TIR mensual anualizada. Resultado antes del impuesto a las ganancias.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+// ---------- Supuestos fijos (del Excel) ----------
+const FIXED = {
+  iva: 0.21, iibb: 0.045, comDirect: 0.05, comDiet: 0.0, dietPricePct: 0.70,
+  dietTripCost: 15000, dietTripPacks: 30,
+  gYerba: 450, gHierbas: 50, kgHierbas: 7500, bolsa: 320, etiqueta: 110, caja: 450 / 12, manoObra: 400, merma: 0.03,
+  capexNonStock: 85000 + 120000 + 0 + 0 + 180000 + 250000 + 450000 + 650000 + 0 + 200000,
+  stock: 2200000 + 2835000 + 843750, contingency: 0.10, months: 24
+};
+
+// ---------- Supuestos editables ----------
+const INPUTS = [
+  { group: "Precio y canales" },
+  { id: "price", label: "Precio final con IVA (500 g)", min: 4000, max: 12000, step: 100, value: 7500, fmt: "money" },
+  { id: "dietMix", label: "% de paquetes por dietéticas", min: 0, max: 1, step: 0.05, value: 0.25, fmt: "pct0" },
+  { group: "Logística venta directa" },
+  { id: "shipCost", label: "Costo de envío por pedido", min: 0, max: 10000, step: 250, value: 5000, fmt: "money" },
+  { id: "packsOrder", label: "Paquetes por pedido", min: 1, max: 10, step: 1, value: 4, fmt: "int" },
+  { group: "Costos" },
+  { id: "kgYerba", label: "Yerba canchada, costo por kg", min: 1500, max: 5000, step: 50, value: 2800, fmt: "money" },
+  { fixedBox: true },
+  { id: "fDeposito", inFixed: true, label: "Almacenamiento / depósito", min: 0, max: 500000, step: 10000, value: 180000, fmt: "money" },
+  { id: "fEcom", inFixed: true, label: "E-commerce y dominio", min: 0, max: 150000, step: 5000, value: 35000, fmt: "money" },
+  { id: "ads", inFixed: true, label: "Pauta publicitaria", min: 0, max: 800000, step: 10000, value: 200000, fmt: "money" },
+  { id: "fContable", inFixed: true, label: "Honorarios contables y legales", min: 0, max: 400000, step: 10000, value: 120000, fmt: "money" },
+  { id: "fGestion", inFixed: true, label: "Gestión comercial y atención", min: 0, max: 800000, step: 10000, value: 250000, fmt: "money" },
+  { id: "salaries", inFixed: true, label: "Sueldos de los socios", min: 0, max: 2000000, step: 50000, value: 0, fmt: "money" },
+  { group: "Volumen" },
+  { id: "units1", label: "Paquetes en el mes 1", min: 50, max: 800, step: 10, value: 150, fmt: "int" },
+  { id: "growth", label: "Crecimiento mensual", min: 0, max: 0.2, step: 0.005, value: 0.08, fmt: "pct1" },
+  { id: "cap", label: "Tope de paquetes por mes", min: 300, max: 4000, step: 50, value: 1200, fmt: "int" },
+  { group: "Evaluación" },
+  { id: "rate", label: "Tasa de descuento real anual", min: 0.05, max: 0.4, step: 0.01, value: 0.15, fmt: "pct0" }
+];
+const DEFAULTS = Object.fromEntries(INPUTS.filter(i => i.id).map(i => [i.id, i.value]));
+let S = { ...DEFAULTS };
+let channel = "direct";
+
+// ---------- Formato ----------
+const nf0 = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
+const money = v => (v < 0 ? "−$" : "$") + nf0.format(Math.abs(v));
+const millions = v => (v < 0 ? "−$" : "$") + new Intl.NumberFormat("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(v) / 1e6) + " M";
+const pct = (v, d = 1) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }).format(v * 100) + "%";
+const fmtInput = (v, f) => f === "money" ? money(v) : f === "pct0" ? pct(v, 0) : f === "pct1" ? pct(v, 1) : nf0.format(v);
+
+// ---------- Modelo ----------
+function unitChannel(price, com, logistics, cogs) {
+  const net = price / (1 + FIXED.iva);
+  const iva = price - net;
+  const iibb = net * FIXED.iibb;
+  const comm = price * com;
+  const income = net - iibb - comm;
+  return { price, iva, net, iibb, comm, income, cogs, logistics, contrib: income - cogs - logistics };
+}
+
+function irr(flows) {
+  const npv = r => flows.reduce((a, c, t) => a + c / Math.pow(1 + r, t), 0);
+  let lo = -0.99, hi = 1.0;
+  let flo = npv(lo), fhi = npv(hi);
+  if (flo * fhi > 0) return null;
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2, fm = npv(mid);
+    if (Math.abs(fm) < 1e-6) return mid;
+    if (flo * fm < 0) { hi = mid; fhi = fm; } else { lo = mid; flo = fm; }
+  }
+  return (lo + hi) / 2;
+}
+
+function payback(flows) {
+  let cum = flows[0];
+  for (let t = 1; t < flows.length; t++) {
+    const prev = cum; cum += flows[t];
+    if (prev < 0 && cum >= 0) return (t - 1) - prev / flows[t];
+  }
+  return null;
+}
+
+function compute(s, priceMult = 1, volMult = 1) {
+  const cogs = (FIXED.gYerba / 1000 * s.kgYerba + FIXED.gHierbas / 1000 * FIXED.kgHierbas +
+    FIXED.bolsa + FIXED.etiqueta + FIXED.caja + FIXED.manoObra) * (1 + FIXED.merma);
+  const price = s.price * priceMult;
+  const direct = unitChannel(price, FIXED.comDirect, s.shipCost / s.packsOrder, cogs);
+  const diet = unitChannel(price * FIXED.dietPricePct, FIXED.comDiet, FIXED.dietTripCost / FIXED.dietTripPacks, cogs);
+  const w = 1 - s.dietMix;
+  const contrib = w * direct.contrib + s.dietMix * diet.contrib;
+  const netPrice = w * direct.net + s.dietMix * diet.net;
+  const fixed = fixedTotal(s);
+  const capex = (FIXED.capexNonStock + FIXED.stock) * (1 + FIXED.contingency);
+  const rm = Math.pow(1 + s.rate, 1 / 12) - 1;
+
+  const units = [0], op = [0], flows = [-capex];
+  for (let t = 1; t <= FIXED.months; t++) {
+    const u = Math.min(s.cap, s.units1 * Math.pow(1 + s.growth, t - 1)) * volMult;
+    units.push(u);
+    const o = u * contrib - fixed;
+    op.push(o);
+    flows.push(o + (t === FIXED.months ? FIXED.stock : 0));
+  }
+  const disc = flows.map((f, t) => f / Math.pow(1 + rm, t));
+  const npv = disc.reduce((a, b) => a + b, 0);
+  const cum = []; flows.reduce((a, f, i) => (cum[i] = a + f), 0);
+  const im = irr(flows);
+  let firstPos = null;
+  for (let t = 1; t <= FIXED.months; t++) if (op[t] >= 0) { firstPos = t; break; }
+
+  return {
+    cogs, direct, diet, contrib, netPrice, fixed, capex, units, op, flows, cum, npv,
+    irrM: im, irrA: im === null ? null : Math.pow(1 + im, 12) - 1,
+    pb: payback(flows), dpb: payback(disc),
+    maxCash: -Math.min(...cum), pe: contrib > 0 ? fixed / contrib : null, firstPos
+  };
+}
+
+const fixedTotal = s => s.fDeposito + s.fEcom + s.ads + s.fContable + s.fGestion + s.salaries;
+
+// ---------- Inputs UI ----------
+const inputsEl = document.getElementById("inputs");
+let fixedInner = null;
+INPUTS.forEach(i => {
+  if (i.group) {
+    const g = document.createElement("div"); g.className = "group-title"; g.textContent = i.group;
+    inputsEl.appendChild(g); return;
+  }
+  if (i.fixedBox) {
+    const d = document.createElement("details"); d.className = "fixed";
+    d.innerHTML = `<summary><span><span class="chev">›</span>Costos fijos mensuales</span><output id="fixed-total"></output></summary><div class="inner"></div>`;
+    inputsEl.appendChild(d); fixedInner = d.querySelector(".inner"); return;
+  }
+  const f = document.createElement("div"); f.className = "field";
+  f.innerHTML = `<label for="${i.id}"><span>${i.label}</span><output id="${i.id}-out"></output></label>
+    <input type="range" id="${i.id}" min="${i.min}" max="${i.max}" step="${i.step}" value="${i.value}">`;
+  (i.inFixed ? fixedInner : inputsEl).appendChild(f);
+  const el = f.querySelector("input");
+  el.addEventListener("input", () => { S[i.id] = parseFloat(el.value); update(); });
+});
+function syncInputs() {
+  INPUTS.filter(i => i.id).forEach(i => {
+    document.getElementById(i.id).value = S[i.id];
+    document.getElementById(i.id + "-out").textContent = fmtInput(S[i.id], i.fmt);
+  });
+  document.getElementById("fixed-total").textContent = money(fixedTotal(S));
+}
+document.getElementById("reset").addEventListener("click", () => { S = { ...DEFAULTS }; update(); });
+document.getElementById("download").addEventListener("click", () => {
+  const rows = [["Supuesto", "Valor", "Valor inicial (Excel)"]];
+  INPUTS.filter(i => i.id).forEach(i => rows.push([i.label, S[i.id], DEFAULTS[i.id]]));
+  const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n");
+  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "supuestos_yerba.csv"; a.click(); URL.revokeObjectURL(a.href);
+});
+document.querySelectorAll(".toggle button").forEach(b => b.addEventListener("click", () => {
+  channel = b.dataset.ch;
+  document.querySelectorAll(".toggle button").forEach(x => x.classList.toggle("active", x === b));
+  update();
+}));
+
+// ---------- Charts ----------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let charts = {};
+let wfLabels = [];
+function baseOpts() {
+  const grid = css("--grid"), tc = css("--text-secondary");
+  return {
+    responsive: true, maintainAspectRatio: false, animation: { duration: 250 }, layout: { padding: { left: 4 } },
+    interaction: { mode: "index", intersect: false },
+    plugins: {
+      legend: { labels: { color: tc, boxWidth: 12, boxHeight: 12, font: { family: "Inter", size: 12 } } },
+      tooltip: { backgroundColor: css("--surface"), titleColor: css("--text-primary"), bodyColor: css("--text-secondary"),
+        borderColor: css("--border"), borderWidth: 1, padding: 10, titleFont: { family: "Inter", weight: "600" }, bodyFont: { family: "Inter" } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: tc, font: { family: "Inter", size: 11 } }, border: { color: grid } },
+      y: { grid: { color: grid }, ticks: { color: tc, font: { family: "Inter", size: 11 } }, border: { display: false } }
+    }
+  };
+}
+const shortMoney = v => Math.abs(v) >= 1e6 ? millions(v) : money(v);
+
+function buildCharts() {
+  Object.values(charts).forEach(c => c.destroy());
+  const o1 = baseOpts();
+  o1.plugins.legend.display = false;
+  o1.interaction = { mode: "nearest", intersect: true };
+  o1.plugins.tooltip.callbacks = { title: () => "", label: ctx => wfLabels[ctx.dataIndex] };
+  o1.scales.y.ticks.callback = v => money(v);
+  o1.scales.x.ticks.maxRotation = 0; o1.scales.x.ticks.autoSkip = false; o1.scales.x.ticks.font = { family: "Inter", size: 10.5 };
+  charts.wf = new Chart(document.getElementById("wf"), {
+    type: "bar",
+    data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderRadius: 4, borderSkipped: false, barPercentage: 0.7 }] },
+    options: o1
+  });
+
+  const o2 = baseOpts();
+  o2.scales.y.ticks.callback = v => nf0.format(v);
+  o2.scales.x.ticks.maxRotation = 0;
+  o2.scales.x.title = { display: true, text: "Mes", color: css("--text-secondary"), font: { family: "Inter", size: 11 } };
+  o2.plugins.tooltip.callbacks = { title: items => "Mes " + items[0].label, label: ctx => `${ctx.dataset.label}: ${nf0.format(ctx.raw)} paquetes` };
+  charts.pe = new Chart(document.getElementById("pe"), {
+    type: "bar",
+    data: { labels: [], datasets: [
+      { type: "bar", label: "Paquetes vendidos", data: [], backgroundColor: css("--series-1"), borderRadius: 4, barPercentage: 0.8, order: 2 },
+      { type: "line", label: "Punto de equilibrio", data: [], borderColor: css("--series-2"), borderWidth: 2, borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 4, order: 1 }
+    ] },
+    options: o2
+  });
+
+  const o3 = baseOpts();
+  o3.plugins.legend.display = false;
+  o3.scales.y.ticks.callback = v => shortMoney(v);
+  o3.scales.y.beginAtZero = true;
+  o3.scales.x.ticks.maxRotation = 0;
+  o3.scales.x.title = { display: true, text: "Mes", color: css("--text-secondary"), font: { family: "Inter", size: 11 } };
+  o3.scales.y.grid.color = ctx => ctx.tick.value === 0 ? css("--text-muted") : css("--grid");
+  o3.plugins.tooltip.callbacks = { title: items => "Mes " + items[0].label, label: ctx => `Acumulado: ${money(ctx.raw)}` };
+  charts.cum = new Chart(document.getElementById("cum"), {
+    type: "line",
+    data: { labels: [], datasets: [{ label: "Flujo acumulado", data: [], borderColor: css("--series-1"), borderWidth: 2,
+      pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 12, tension: 0.2,
+      fill: { target: "origin", above: "transparent", below: hexA(css("--neg"), 0.10) } }] },
+    options: o3
+  });
+}
+function hexA(hex, a) {
+  const h = hex.replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+// ---------- Render ----------
+function kpi(label, value, hint, neg) {
+  return `<div class="kpi"><div class="lbl">${label}</div><div class="val${neg ? " neg" : ""}">${value}</div>${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
+}
+function update() {
+  syncInputs();
+  const r = compute(S);
+
+  document.getElementById("kpis").innerHTML = [
+    kpi("VAN", millions(r.npv), `tasa real ${pct(S.rate, 0)} anual`, r.npv < 0),
+    kpi("TIR anual", r.irrA === null ? "No calculable" : pct(r.irrA), "real, 24 meses", r.irrA !== null && r.irrA < S.rate),
+    kpi("Repago", r.pb === null ? "> 24 meses" : nf0.format(Math.ceil(r.pb)) + " meses", r.pb === null ? "no recupera en el horizonte" : `descontado: ${r.dpb === null ? "> 24" : Math.ceil(r.dpb)} meses`),
+    kpi("Caja máxima necesaria", millions(r.maxCash), `inversión inicial ${millions(r.capex)}`),
+    kpi("Punto de equilibrio", r.pe === null ? "Sin margen" : nf0.format(Math.ceil(r.pe)) + " paq/mes", r.firstPos === null ? "no se alcanza en 24 meses" : `se alcanza en el mes ${r.firstPos}`, r.pe === null),
+    kpi("Contribución por paquete", money(r.contrib), `${pct(r.contrib / r.netPrice)} del precio neto · ponderada`, r.contrib < 0)
+  ].join("");
+
+  // Cascada
+  const u = channel === "direct" ? r.direct : r.diet;
+  const steps = [
+    [["Precio", "final"], u.price, "total"], ["IVA", -u.iva], [["IIBB +", "cheque"], -u.iibb], ["Comisión", -u.comm],
+    [["Produc-", "ción"], -u.cogs], [["Logís-", "tica"], -u.logistics], [["Contri-", "bución"], u.contrib, "total"]
+  ].filter(s => s[2] === "total" || Math.abs(s[1]) > 0.5);
+  let run = 0; const data = [], colors = []; wfLabels = [];
+  steps.forEach(([lblRaw, v, kind]) => {
+    const lbl = Array.isArray(lblRaw) ? lblRaw.join(" ").replace("- ", "") : lblRaw;
+    if (kind === "total") {
+      data.push([0, v]); wfLabels.push(`${lbl}: ${money(v)}`);
+      colors.push(lbl === "Contribución" ? (v >= 0 ? css("--accent") : css("--neg")) : css("--series-1"));
+      run = v;
+    } else {
+      data.push([run + v, run]); wfLabels.push(`${lbl}: ${money(v)} (${pct(-v / u.price)} del precio)`);
+      colors.push(hexA(css("--text-muted"), 0.55));
+      run += v;
+    }
+  });
+  charts.wf.data.labels = steps.map(s => s[0]);
+  charts.wf.data.datasets[0].data = data;
+  charts.wf.data.datasets[0].backgroundColor = colors;
+  charts.wf.update();
+  document.getElementById("wf-sub").textContent =
+    `De ${money(u.price)} quedan ${money(u.contrib)} (${pct(u.contrib / u.price)} del precio final) para cubrir costos fijos.`;
+
+  // Equilibrio
+  const months = Array.from({ length: FIXED.months }, (_, i) => String(i + 1));
+  charts.pe.data.labels = months;
+  charts.pe.data.datasets[0].data = r.units.slice(1);
+  charts.pe.data.datasets[1].data = months.map(() => r.pe ?? null);
+  charts.pe.update();
+  document.getElementById("pe-sub").textContent = r.pe === null
+    ? "Con estos supuestos cada paquete pierde plata: no hay punto de equilibrio."
+    : `Hacen falta ~${nf0.format(Math.ceil(r.pe))} paquetes por mes (${nf0.format(r.pe * 0.5)} kg) para cubrir ${money(r.fixed)} de costos fijos.`;
+
+  // Acumulado
+  charts.cum.data.labels = ["0", ...months];
+  charts.cum.data.datasets[0].data = r.cum;
+  charts.cum.update();
+  document.getElementById("cum-sub").textContent =
+    `Caja máxima necesaria ${millions(r.maxCash)}. ` +
+    (r.pb === null ? `Al mes 24 el acumulado es ${millions(r.cum[FIXED.months])} (incluye el recupero del stock inicial).`
+                   : `La inversión se recupera en el mes ${Math.ceil(r.pb)}.`);
+
+  // Sensibilidad
+  const dps = [-0.2, -0.1, 0, 0.1, 0.2], vms = [0.6, 0.8, 1.0, 1.2, 1.4];
+  const grid = vms.map(vm => dps.map(dp => compute(S, 1 + dp, vm).npv));
+  const maxAbs = Math.max(...grid.flat().map(Math.abs)) || 1;
+  let html = `<thead><tr><th>Volumen \\ Precio</th>${dps.map(d => `<th>${d > 0 ? "+" : ""}${pct(d, 0)}<br><span style="font-weight:400;color:var(--text-muted)">${money(S.price * (1 + d))}</span></th>`).join("")}</tr></thead><tbody>`;
+  vms.forEach((vm, i) => {
+    html += `<tr><th>${nf0.format(vm * 100)}%</th>`;
+    dps.forEach((dp, j) => {
+      const v = grid[i][j], k = Math.round(Math.min(1, Math.abs(v) / maxAbs) * 45 + 8);
+      const col = v >= 0 ? "var(--pos)" : "var(--neg)";
+      html += `<td class="${vm === 1 && dp === 0 ? "base" : ""}" style="background:color-mix(in srgb, ${col} ${k}%, var(--surface))" title="VAN ${money(v)}">${millions(v)}</td>`;
+    });
+    html += "</tr>";
+  });
+  document.getElementById("sens").innerHTML = html + "</tbody>";
+}
+
+buildCharts();
+update();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { buildCharts(); update(); });
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { buildCharts(); update(); });
+window.__compute = compute; window.__S = S;
+</script>
+</body>
+</html>
